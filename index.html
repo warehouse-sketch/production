@@ -353,14 +353,14 @@
         <div class="mb-6">
             <div class="flex items-center justify-between mb-4 pb-2 border-b-2 border-apogeeBlue">
                 <h2 class="font-heading text-lg font-bold text-apogeeBlue uppercase flex items-center gap-2">
-                    <i class="fa-solid fa-clipboard-check"></i> TO-DO LIST
+                    <i class="fa-solid fa-clipboard-check"></i> To-Do List
                 </h2>
                 <span class="text-xs text-slate-500 font-sans" id="checklistCount">0 of 0 done</span>
             </div>
             <div class="apogee-card overflow-hidden">
                 <div class="apogee-card-header px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div class="flex items-center gap-2 flex-1 min-w-[16rem]">
-                        <input type="text" id="checklistInput" placeholder="Add a checklist item and press Enter..."
+                        <input type="text" id="checklistInput" placeholder="Add a to-do item and press Enter..."
                             onkeydown="if(event.key==='Enter')addChecklistItem()"
                             class="w-full bg-white text-slate-800 text-xs px-3 py-2" />
                         <button onclick="addChecklistItem()" class="btn-apogee-primary px-3 py-2 rounded text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap">
@@ -1744,7 +1744,7 @@
         function addChecklistItem() {
             const input = document.getElementById('checklistInput');
             const text = input.value.trim();
-            if (!text) { showToast('Type a checklist item first.'); return; }
+            if (!text) { showToast('Type a to-do item first.'); return; }
             checklist.push({ id: 'chk_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5), text, done: false, ord: Date.now() });
             saveChecklist();
             renderChecklist();
@@ -1801,6 +1801,17 @@
             if (cnt) cnt.innerText = `${done} of ${checklist.length} done`;
         }
 
+        // Floating "back to top" button (appears after scrolling down)
+        document.body.insertAdjacentHTML('beforeend',
+            '<button id="backToTop" aria-label="Back to top" title="Back to top" onclick="window.scrollTo({top:0,behavior:\'smooth\'})" ' +
+            'style="position:fixed;right:16px;bottom:16px;z-index:50;width:42px;height:42px;border-radius:50%;border:1px solid #cbd5e1;background:rgba(255,255,255,.85);color:#005596;box-shadow:0 4px 12px -4px rgba(0,30,60,.35);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;">' +
+            '<i class="fa-solid fa-arrow-up"></i></button>');
+        window.addEventListener('scroll', () => {
+            const b = document.getElementById('backToTop');
+            const show = window.scrollY > 400;
+            b.style.opacity = show ? '0.7' : '0';
+            b.style.pointerEvents = show ? 'auto' : 'none';
+        }, { passive: true });
         // Header tabs
         function showTab(name) {
             ['production', 'laser'].forEach(t => {
@@ -1844,12 +1855,12 @@
 
         // >>> PASTE YOUR FIREBASE WEB APP CONFIG HERE (Firebase console > Project settings > Your apps) <<<
         const firebaseConfig = {
-          apiKey: "AIzaSyC7aQRMQCq23CbOLwjs7PAIL6k1HFgNf44",
-          authDomain: "apogee-6ca44.firebaseapp.com",
-          projectId: "apogee-6ca44",
-          storageBucket: "apogee-6ca44.firebasestorage.app",
-          messagingSenderId: "8561127518",
-          appId: "1:8561127518:web:2f802a13ed6eebde5c84cf"
+            apiKey: "PASTE_API_KEY",
+            authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+            projectId: "PASTE_PROJECT_ID",
+            storageBucket: "PASTE_PROJECT_ID.firebasestorage.app",
+            messagingSenderId: "PASTE_SENDER_ID",
+            appId: "PASTE_APP_ID"
         };
 
         window.hubConfigured = !firebaseConfig.apiKey.startsWith('PASTE');
