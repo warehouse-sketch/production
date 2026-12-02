@@ -253,6 +253,19 @@
         .sync-pill .dot { width:.7rem; height:.7rem; border-radius:50%; background:#94a3b8; }
         .sync-live .dot { background:#16a34a; } .sync-wait .dot { background:#f59e0b; } .sync-bad { background:#fde8eb; color:#990011; } .sync-bad .dot { background:#c8102e; }
 
+        /* Header tabs + dropdown menus */
+        [hidden] { display:none !important; }
+        .hdr-tab { padding:.6rem 1.2rem; font:800 .85rem 'Trebuchet MS',Arial,sans-serif; text-transform:uppercase; letter-spacing:.04em; border-radius:8px; color:#dbe9f6; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.15); cursor:pointer; }
+        .hdr-tab:hover { background:rgba(255,255,255,.2); }
+        .hdr-tab.active { background:#fff; color:#005596; border-color:#fff; box-shadow:0 3px 0 var(--gold); }
+        .hdr-menu { position:relative; }
+        .hdr-menu > summary { list-style:none; cursor:pointer; user-select:none; font:700 .75rem Arial,sans-serif; text-transform:uppercase; padding:.4rem .75rem; border-radius:6px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.15); color:#fff; display:flex; align-items:center; gap:.4rem; }
+        .hdr-menu > summary::-webkit-details-marker { display:none; }
+        .hdr-menu > summary:hover { background:rgba(0,0,0,.35); }
+        .hdr-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:60; min-width:17rem; max-width:90vw; padding:.7rem; background:#fff; color:#10243a; border-radius:10px; box-shadow:0 14px 30px -10px rgba(0,30,60,.5); border:1px solid #cbd5e1; }
+        .hdr-pop a { display:flex; align-items:center; gap:.5rem; padding:.55rem .6rem; border-radius:6px; font:700 .85rem Arial,sans-serif; color:#005596; text-decoration:none; }
+        .hdr-pop a:hover { background:#eaf3fb; }
+
         /* Laser cards */
         .cut-card { border-top:3px solid var(--blue); border-radius:10px !important; }
         .cut-card:hover { border-color:var(--red); border-top-color:var(--red); }
@@ -284,10 +297,40 @@
                 </div>
             </div>
         </div>
+        <nav class="max-w-7xl mx-auto mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Pages">
+            <div role="tablist" class="flex flex-wrap gap-2">
+                <button role="tab" id="tabBtn-production" class="hdr-tab active" aria-selected="true" onclick="showTab('production')">Production</button>
+                <button role="tab" id="tabBtn-laser" class="hdr-tab" aria-selected="false" onclick="showTab('laser')">Lasercut References</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <details class="hdr-menu">
+                    <summary title="Edit the shared initials dropdown"><i class="fa-solid fa-user-pen text-apogeeYellow"></i> Initials</summary>
+                    <div class="hdr-pop">
+                        <div class="text-xs font-bold uppercase text-slate-500 mb-2">Initials dropdown (shared with everyone)</div>
+                        <div class="flex gap-2 items-center">
+                            <input type="text" id="newInitials" maxlength="10" placeholder="e.g. TB" onkeydown="if(event.key==='Enter')addInitials()"
+                                class="flex-1 min-w-0 bg-white border border-slate-300 rounded px-3 py-1.5 font-mono text-sm focus:border-apogeeBlue focus:outline-none" />
+                            <button onclick="addInitials()" class="bg-apogeeBlue text-white font-bold text-sm px-3 py-1.5 rounded">Add</button>
+                        </div>
+                        <div id="initialsChips" class="mt-3 flex flex-wrap gap-2"></div>
+                    </div>
+                </details>
+                <details class="hdr-menu">
+                    <summary><i class="fa-solid fa-link text-apogeeYellow"></i> Company Links <i class="fa-solid fa-chevron-down text-[10px]"></i></summary>
+                    <div class="hdr-pop">
+                        <a href="https://docs.google.com/spreadsheets/d/1R3j59h0rac1reJahSZo6EU-OtUvc5Qc6J8jDyb5Vo3o/edit?gid=1583767017#gid=1583767017" target="_blank" rel="noopener"><i class="fa-solid fa-table"></i> Build sheet</a>
+                        <a href="https://apogeerockets.com/" target="_blank" rel="noopener"><i class="fa-solid fa-rocket"></i> Apogee Rockets</a>
+                        <a href="https://www.dropbox.com/scl/fi/cmy3kza3tb1ike6den9ny/Procedures-Table-of-Contents.paper?dl=0&amp;rlkey=ahun7uyj2lh9rf9x3w563p3yo" target="_blank" rel="noopener"><i class="fa-solid fa-book"></i> Procedures Table of Contents</a>
+                        <a href="https://docs.google.com/spreadsheets/d/1Bcq0kMMYW0kmq_Jr6ufQmC7UkwgBR-SHkTQ5CpU6sZw/edit?gid=0#gid=0" target="_blank" rel="noopener"><i class="fa-solid fa-laser-pointer"></i> Lasercut Files to be updated</a>
+                    </div>
+                </details>
+            </div>
+        </nav>
     </header>
 
     <!-- MAIN CONTAINER -->
     <main class="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 flex-grow">
+        <div id="tab-production" role="tabpanel">
 
         <!-- BIG SHARED DATE + LIVE SYNC STATUS -->
         <section class="date-hero" aria-label="Priority list date">
@@ -306,28 +349,8 @@
             </div>
         </section>
 
-        <!-- SHARED INITIALS LIST -->
-        <details class="apogee-card p-4 mb-6">
-            <summary class="cursor-pointer font-bold font-heading text-slate-700 uppercase text-sm"><i class="fa-solid fa-user-pen text-apogeeBlue mr-1"></i> Edit Initials</summary>
-            <div class="mt-3 flex flex-wrap gap-2 items-center">
-                <input type="text" id="newInitials" maxlength="10" placeholder="e.g. TB" onkeydown="if(event.key==='Enter')addInitials()"
-                    class="bg-white border border-slate-300 rounded px-3 py-1.5 font-mono text-sm focus:border-apogeeBlue focus:outline-none" />
-                <button onclick="addInitials()" class="bg-apogeeBlue text-white font-bold text-sm px-4 py-1.5 rounded">Add</button>
-            </div>
-            <div id="initialsChips" class="mt-3 flex flex-wrap gap-2"></div>
-        </details>
-
-        <!-- LISTS OVERVIEW + COPY EVERYTHING (rendered by JS) -->
-        <div id="listsOverview"></div>
-
-        <!-- ADD ITEMS: one paste box + one manual entry, with a destination list dropdown (rendered by JS) -->
-        <div id="addPanel"></div>
-
-        <!-- PRODUCTION LISTS: Lasercut, Vinyl, Print, Assemble (rendered by JS) -->
-        <div id="queuesContainer"></div>
-
         <!-- CHECKLIST -->
-        <div class="mb-12 mt-8">
+        <div class="mb-6">
             <div class="flex items-center justify-between mb-4 pb-2 border-b-2 border-apogeeBlue">
                 <h2 class="font-heading text-lg font-bold text-apogeeBlue uppercase flex items-center gap-2">
                     <i class="fa-solid fa-clipboard-check"></i> Checklist
@@ -352,6 +375,19 @@
             </div>
         </div>
 
+
+        <!-- LISTS OVERVIEW + COPY EVERYTHING (rendered by JS) -->
+        <div id="listsOverview"></div>
+
+        <!-- ADD ITEMS: one paste box + one manual entry, with a destination list dropdown (rendered by JS) -->
+        <div id="addPanel"></div>
+
+        <!-- PRODUCTION LISTS: Lasercut, Vinyl, Print, Assemble (rendered by JS) -->
+        <div id="queuesContainer"></div>
+
+        </div><!-- /tab-production -->
+
+        <div id="tab-laser" role="tabpanel" hidden>
         <!-- SECTION 3: LASER CUT SETTINGS & SPECIFICATIONS ARCHIVE -->
         <div class="mb-12">
             <div class="flex items-center justify-between mb-4 pb-2 border-b-2 border-apogeeBlue">
@@ -404,6 +440,7 @@
             </div>
         </div>
 
+        </div><!-- /tab-laser -->
     </main>
 
     <!-- FOOTER -->
@@ -1103,13 +1140,8 @@
                                     <p class="text-xs text-slate-600 mb-3 font-sans max-w-2xl text-center">
                                         Copy the whole list from https://apogeerockets.com/docs/Priority_Build_Report.html (everything, section headings included), then paste it into the box below and click <strong>Parse &amp; Load Data</strong>.
                                     </p>
-                                    <a href="https://warehouse-sketch.github.io/production/webfiles/HTU.pdf" target="_blank" rel="noopener"
-                                       class="mb-3 inline-flex items-center gap-2 px-4 py-2 rounded bg-apogeeBlue text-white text-xs font-bold hover:opacity-90 transition">
-                                        <i class="fa-solid fa-file-pdf"></i> Open the guide in a new tab (PDF)
-                                    </a>
-                                    <div class="rounded overflow-hidden border border-slate-300 shadow-md max-w-4xl w-full bg-white">
-                                        <iframe src="https://warehouse-sketch.github.io/production/webfiles/HTU.pdf" title="Production Hub: How to Use (PDF)" loading="lazy"
-                                            class="w-full block" style="height:70vh;min-height:480px;border:0;"></iframe>
+                                    <div class="rounded overflow-hidden border border-slate-300 shadow-md max-w-4xl w-full">
+                                        <img loading="lazy" src="https://raw.githubusercontent.com/warehouse-sketch/production/main/webfiles/howtouse.gif" alt="How to copy and paste priority queue data" class="w-full h-auto block" />
                                     </div>
                                 </div>
                             </details>
@@ -1769,6 +1801,25 @@
             if (cnt) cnt.innerText = `${done} of ${checklist.length} done`;
         }
 
+        // Header tabs
+        function showTab(name) {
+            ['production', 'laser'].forEach(t => {
+                document.getElementById('tab-' + t).hidden = (t !== name);
+                const btn = document.getElementById('tabBtn-' + t);
+                btn.classList.toggle('active', t === name);
+                btn.setAttribute('aria-selected', t === name ? 'true' : 'false');
+            });
+            history.replaceState(null, '', name === 'laser' ? '#laser' : location.pathname + location.search);
+            window.scrollTo(0, 0);
+        }
+        // Close the header dropdowns when clicking elsewhere or pressing Escape
+        document.addEventListener('click', e => {
+            document.querySelectorAll('.hdr-menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.querySelectorAll('.hdr-menu[open]').forEach(d => d.removeAttribute('open'));
+        });
+
         // Initialize App on Page Load
         window.addEventListener('DOMContentLoaded', () => {
             buildQueues();
@@ -1779,6 +1830,7 @@
             renderChecklist();
             renderInitialsEditor();
             renderDateBanner();
+            showTab(location.hash === '#laser' ? 'laser' : 'production');
             setInterval(renderDateBanner, 60000);
             startCloud();
         });
@@ -1792,12 +1844,12 @@
 
         // >>> PASTE YOUR FIREBASE WEB APP CONFIG HERE (Firebase console > Project settings > Your apps) <<<
         const firebaseConfig = {
-  apiKey: "AIzaSyC7aQRMQCq23CbOLwjs7PAIL6k1HFgNf44",
-  authDomain: "apogee-6ca44.firebaseapp.com",
-  projectId: "apogee-6ca44",
-  storageBucket: "apogee-6ca44.firebasestorage.app",
-  messagingSenderId: "8561127518",
-  appId: "1:8561127518:web:2f802a13ed6eebde5c84cf"
+            apiKey: "PASTE_API_KEY",
+            authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+            projectId: "PASTE_PROJECT_ID",
+            storageBucket: "PASTE_PROJECT_ID.firebasestorage.app",
+            messagingSenderId: "PASTE_SENDER_ID",
+            appId: "PASTE_APP_ID"
         };
 
         window.hubConfigured = !firebaseConfig.apiKey.startsWith('PASTE');
