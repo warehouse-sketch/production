@@ -266,6 +266,10 @@
         .hdr-pop a { display:flex; align-items:center; gap:.5rem; padding:.55rem .6rem; border-radius:6px; font:700 .85rem Arial,sans-serif; color:#005596; text-decoration:none; }
         .hdr-pop a:hover { background:#eaf3fb; }
 
+        /* Adjustments: only Parent Code, Description, Adjust +/-, Bad, Initials */
+        tr.adj-only td:nth-child(4), tr.adj-only td:nth-child(5), tr.adj-only td:nth-child(6),
+        tr.adj-only td:nth-child(7), tr.adj-only td:nth-child(10), tr.adj-only td:nth-child(11) { display:none; }
+
         /* Laser cards */
         .cut-card { border-top:3px solid var(--blue); border-radius:10px !important; }
         .cut-card:hover { border-color:var(--red); border-top-color:var(--red); }
@@ -318,7 +322,6 @@
                 <details class="hdr-menu">
                     <summary><i class="fa-solid fa-link text-apogeeYellow"></i> Company Links <i class="fa-solid fa-chevron-down text-[10px]"></i></summary>
                     <div class="hdr-pop">
-                         <a href="https://www.apogeerockets.com/hermes/apgpblc/Priority_Build_Report.html" target="_blank" rel="noopener"><i class="fa-solid fa-table"></i> Priority List</a>
                         <a href="https://docs.google.com/spreadsheets/d/1R3j59h0rac1reJahSZo6EU-OtUvc5Qc6J8jDyb5Vo3o/edit?gid=1583767017#gid=1583767017" target="_blank" rel="noopener"><i class="fa-solid fa-table"></i> Build sheet</a>
                         <a href="https://apogeerockets.com/" target="_blank" rel="noopener"><i class="fa-solid fa-rocket"></i> Apogee Rockets</a>
                         <a href="https://www.dropbox.com/scl/fi/cmy3kza3tb1ike6den9ny/Procedures-Table-of-Contents.paper?dl=0&amp;rlkey=ahun7uyj2lh9rf9x3w563p3yo" target="_blank" rel="noopener"><i class="fa-solid fa-book"></i> Procedures Table of Contents</a>
@@ -504,8 +507,10 @@
             { key: 'print3d',  short: '3D Print',   title: '3D Print',   icon: 'fa-cube' },
             { key: 'vacform',  short: 'Vac-Form',   title: 'Vac-Form',   icon: 'fa-wind' },
             { key: 'misc',     short: 'Misc Build', title: 'Misc Build', icon: 'fa-toolbox' },
-            { key: 'specials', short: 'Special Items', title: 'Non-Work Special Items', icon: 'fa-star' }
+            { key: 'specials', short: 'Special Items', title: 'Non-Work Special Items', icon: 'fa-star' },
+            { key: 'adjust',   short: 'Adjustments', title: 'Adjustments', icon: 'fa-sliders' }
         ];
+        const ADJ = 'adjust';
         const Q = {};   // key -> { items, pending }  (items live in the Firestore collection "items")
         const META = { date: '', loadedAt: null };   // ONE shared date for the whole list (Firestore doc hub/meta)
 
@@ -663,6 +668,7 @@
 
         function setAddTarget(key) {
             try { localStorage.setItem(ADD_TARGET_KEY, key); } catch(e) {}
+            toggleAdjustForm();
             playApogeeNote('D5');
         }
 
@@ -671,6 +677,7 @@
             try { saved = localStorage.getItem(ADD_TARGET_KEY) || QUEUES[0].key; } catch(e) {}
             const sel = document.getElementById('addTarget');
             if (sel) sel.value = QUEUES.some(c => c.key === saved) ? saved : QUEUES[0].key;
+            toggleAdjustForm();
         }
 
         function flashChip(key) {
@@ -734,6 +741,7 @@
         };                                                // Section 4 is routed by its "Station:" lines
         function stationToQueue(name) {
             const n = name.toLowerCase();
+            if (n.includes('adjust')) return 'adjust';
             if (n.includes('3d')) return 'print3d';
             if (n.includes('laser')) return 'lasercut';
             if (n.includes('vinyl')) return 'vinyl';
@@ -793,6 +801,7 @@
             });
             stampMasterDate();
             QUEUES.forEach(c => { saveQueue(c.key); renderQueue(c.key); });
+            refreshAvailOptions();
             document.getElementById('pasteInputArea').value = '';
             document.getElementById('pasteFresh').checked = false;
             playApogeeNote('G5');
@@ -808,9 +817,9 @@
             Q[key].items.push(makeItem(key, {
                 code: code,
                 description: document.getElementById('manualDesc').value.trim() || 'Manual Entry Item',
-                avail: document.getElementById('manualAvail').value.trim() || '0',
-                max: document.getElementById('manualMax').value.trim() || '0',
-                runQty: document.getElementById('manualRunQty').value.trim() || '0'
+                avail: key === ADJ ? '' : (document.getElementById('manualAvail').value.trim() || '0'),
+                max: key === ADJ ? '' : (document.getElementById('manualMax').value.trim() || '0'),
+                runQty: key === ADJ ? '' : (document.getElementById('manualRunQty').value.trim() || '0')
             }));
             saveQueue(key);
             renderQueue(key);
@@ -873,7 +882,7 @@
                 totalQty += runVal;
 
                 const tr = document.createElement('tr');
-                tr.className = `priority-row ${item.completed ? 'completed' : ''}`;
+                tr.className = `priority-row ${item.completed ? 'completed' : ''} ${key === ADJ ? 'adj-only' : ''}`;
 
                 tr.innerHTML = `
                     <td class="p-3 text-center">
@@ -887,8 +896,8 @@
                     <td class="p-3 font-mono font-bold text-slate-800 priority-text">${batchEsc(item.code)}</td>
                     <td class="p-3 font-medium text-slate-700 priority-text">${batchEsc(item.description)}</td>
                     <td class="p-3 text-center font-mono text-slate-600">${batchEsc(item.avail)}</td>
-                    <td class="p-3 text-center font-mono text-slate-600">${batchEsc(item.max)}</td>
-                    <td class="p-3 text-center font-mono font-bold text-apogeeRed">${batchEsc(item.runQty)}</td>
+                    ${key === ADJ ? '' : '<td class="p-3 text-center font-mono text-slate-600">' + batchEsc(item.max) + '</td>'}
+                    ${key === ADJ ? '' : '<td class="p-3 text-center font-mono font-bold text-apogeeRed">' + batchEsc(item.runQty) + '</td>'}
                     <td class="p-3 text-center">
                         <input
                             type="text"
@@ -929,7 +938,34 @@
             setTxt('qbItems_' + key, `${n} ${n === 1 ? 'item' : 'items'}`);
             setTxt('qbQty_' + key, `${totalQty} pending`);
             Q[key].pending = totalQty;
+            if (key === ADJ) adjustHeaders();
+            refreshAvailOptions();
             updateBatchStats();
+        }
+
+        // Adjustments list: hide Max / Run Qty, relabel Made as "Adjust +/-"
+        function adjustHeaders() {
+            const tb = document.getElementById('priorityTableBody_adjust');
+            const tbl = tb && tb.closest('table');
+            if (!tbl) return;
+            const ths = tbl.querySelectorAll('thead th');
+            if (ths.length < 8) return;
+            [3, 4, 5, 6, 9, 10].forEach(i => { if (ths[i]) ths[i].style.display = 'none'; });
+            ths[7].textContent = 'Adjust +/-';
+        }
+
+        // Manual entry: Run Qty and Max only apply to build lists; Avail gets a dropdown of values already used
+        function toggleAdjustForm() {
+            const adj = getAddTarget() === ADJ;
+            ['manualRunQty', 'manualMax', 'manualAvail'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = adj ? 'none' : ''; });
+            refreshAvailOptions();
+        }
+        function refreshAvailOptions() {
+            const dl = document.getElementById('availOptions');
+            if (!dl || !Q[getAddTarget()]) return;
+            const vals = [...new Set(Q[getAddTarget()].items.map(i => String(i.avail || '').trim()).filter(Boolean))]
+                .sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0));
+            dl.innerHTML = vals.map(v => `<option value="${batchEsc(v)}"></option>`).join('');
         }
 
         /* ---- Copy to Google Sheets (format unchanged: 11 tab-separated columns per row) ---- */
@@ -1182,9 +1218,10 @@
                                         <input type="text" id="manualRunQty" placeholder="Run Qty" class="bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" />
                                     </div>
                                     <div class="grid grid-cols-2 gap-2 mb-2">
-                                        <input type="text" id="manualAvail" placeholder="Avail" class="bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" />
+                                        <input type="text" id="manualAvail" list="availOptions" placeholder="Avail (pick or type)" class="bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" />
                                         <input type="text" id="manualMax" placeholder="Max" class="bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" />
                                     </div>
+                                    <datalist id="availOptions"></datalist>
                                     <input type="text" id="manualDesc" placeholder="Description" class="w-full bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800 mb-2" />
                                 </div>
                                 <button onclick="handleManualAdd()" class="btn-apogee-secondary w-full py-2 font-bold text-xs rounded transition active:scale-95 flex items-center justify-center gap-1.5 border-slate-300 mt-2">
@@ -1843,6 +1880,7 @@
             renderInitialsEditor();
             renderDateBanner();
             showTab(location.hash === '#laser' ? 'laser' : 'production');
+            toggleAdjustForm();
             setInterval(renderDateBanner, 60000);
             startCloud();
         });
