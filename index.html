@@ -266,9 +266,10 @@
         .hdr-pop a { display:flex; align-items:center; gap:.5rem; padding:.55rem .6rem; border-radius:6px; font:700 .85rem Arial,sans-serif; color:#005596; text-decoration:none; }
         .hdr-pop a:hover { background:#eaf3fb; }
 
-        /* Adjustments: only Parent Code, Description, Adjust +/-, Bad, Initials */
+        /* Adjustments: only Parent Code, Description, Adjust +/-, Initials */
         tr.adj-only td:nth-child(4), tr.adj-only td:nth-child(5), tr.adj-only td:nth-child(6),
-        tr.adj-only td:nth-child(7), tr.adj-only td:nth-child(10), tr.adj-only td:nth-child(11) { display:none; }
+        tr.adj-only td:nth-child(7), tr.adj-only td:nth-child(9), tr.adj-only td:nth-child(10),
+        tr.adj-only td:nth-child(11), tr.adj-only .made-mode { display:none; }
 
         /* Laser cards */
         .cut-card { border-top:3px solid var(--blue); border-radius:10px !important; }
@@ -950,7 +951,7 @@
             if (!tbl) return;
             const ths = tbl.querySelectorAll('thead th');
             if (ths.length < 8) return;
-            [3, 4, 5, 6, 9, 10].forEach(i => { if (ths[i]) ths[i].style.display = 'none'; });
+            [3, 4, 5, 6, 8, 9, 10].forEach(i => { if (ths[i]) ths[i].style.display = 'none'; });
             ths[7].textContent = 'Adjust +/-';
         }
 
