@@ -897,8 +897,8 @@
                     <td class="p-3 font-mono font-bold text-slate-800 priority-text">${batchEsc(item.code)}</td>
                     <td class="p-3 font-medium text-slate-700 priority-text">${batchEsc(item.description)}</td>
                     <td class="p-3 text-center font-mono text-slate-600">${batchEsc(item.avail)}</td>
-                    ${key === ADJ ? '' : '<td class="p-3 text-center font-mono text-slate-600">' + batchEsc(item.max) + '</td>'}
-                    ${key === ADJ ? '' : '<td class="p-3 text-center font-mono font-bold text-apogeeRed">' + batchEsc(item.runQty) + '</td>'}
+                    <td class="p-3 text-center font-mono text-slate-600">${batchEsc(item.max)}</td>
+                    <td class="p-3 text-center font-mono font-bold text-apogeeRed">${batchEsc(item.runQty)}</td>
                     <td class="p-3 text-center">
                         <input
                             type="text"
@@ -976,6 +976,7 @@
         }
         // date | code | desc | | | RED/YELLOW | avail | in box | made | bad | total on hand | time | time per unit | initials
         function sheetsRow(item) {
+            if (item.queue === ADJ) item = Object.assign({}, item, { avail: '', inBox: '', badActual: '', timeTaken: '' });
             const num = v => Number(v) || 0;
             const hasQty = (item.inBox || '') !== '' || (item.madeActual || '') !== '';
             const total = hasQty ? String(Math.round((num(item.inBox) + num(item.madeActual) - num(item.badActual)) * 1000) / 1000) : '';
