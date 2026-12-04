@@ -1653,8 +1653,7 @@
                         onkeydown="if(event.key==='Enter')addBatch('${q}','${item.id}')" />
                     <button class="btn-apogee-green" onclick="addBatch('${q}','${item.id}')"><i class="fa-solid fa-plus"></i> Add batch</button>
                 </div>
-                ${chips ? `<div class="batch-chips">${chips}</div>
-                <button type="button" class="made-mode" style="margin-top:.4rem" onclick="clearBatches('${q}','${item.id}')">Clear batches</button>` : ''}`;
+                <div style="display:flex;gap:.4rem;margin-top:.4rem"><button type="button" class="made-mode" onclick="addBatch('${q}','${item.id}')" aria-label="Add one batch" title="Add one batch">+</button><button type="button" class="made-mode" onclick="removeBatch('${q}','${item.id}',${list.length - 1})" ${list.length ? '' : 'disabled'} aria-label="Remove last batch" title="Remove last batch">&minus;</button></div>`;
         }
 
         // Each click adds one batch. Quantity and time stay in their boxes (and are remembered),
