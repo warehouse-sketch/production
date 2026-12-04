@@ -812,6 +812,14 @@
             showToast(`Loaded ${rows.length} items (${added} new, ${updated} updated): ${split}.${skipped ? ' Skipped ' + skipped + ' from unused sections.' : ''}`);
         }
 
+        // Run Qty = Max minus Avail
+        function calcRunQty() {
+            const max = parseFloat(document.getElementById('manualMax').value);
+            const avail = parseFloat(document.getElementById('manualAvail').value);
+            if (isNaN(max) || isNaN(avail)) { showToast('Enter Avail and Max first.'); return; }
+            document.getElementById('manualRunQty').value = String(Math.max(0, Math.round((max - avail) * 1000) / 1000));
+        }
+
         function handleManualAdd() {
             const key = getAddTarget();
             const code = document.getElementById('manualCode').value.trim();
@@ -1224,7 +1232,7 @@
                                     </div>
                                     <div class="grid grid-cols-2 gap-2 mb-2">
                                         <input type="text" id="manualCode" placeholder="Code (e.g. 10067)" class="bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" />
-                                        <input type="text" id="manualRunQty" placeholder="Run Qty" class="bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" />
+                                        <div class="flex gap-1 items-center"><input type="text" id="manualRunQty" placeholder="Run Qty" class="flex-1 min-w-0 bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" /><button type="button" onclick="calcRunQty()" title="Run Qty = Max minus Avail" aria-label="Calculate Run Qty from Max minus Avail" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 hover:bg-slate-300 leading-none">calc</button></div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-2 mb-2">
                                         <input type="text" id="manualAvail" list="availOptions" placeholder="Avail (pick or type)" class="bg-slate-50 px-2.5 py-1 text-xs font-mono text-slate-800" />
