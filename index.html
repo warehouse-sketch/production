@@ -923,6 +923,10 @@
                     <td class="p-3 batch-cell">${batchCellHtml(item, key)}</td>
                     <td class="p-3 text-center">${initialsSelectHtml(item, key)}</td>
                     <td class="p-3 text-center">
+                        <input type="checkbox" title="Mark as WIP (shows in the WIP box)" aria-label="Mark as WIP" ${item.wip ? 'checked' : ''}
+                            onchange="toggleWip('${key}','${item.id}',this.checked)" class="w-4 h-4 cursor-pointer" />
+                    </td>
+                    <td class="p-3 text-center">
                         <button onclick="deleteItem('${key}','${item.id}')" class="text-slate-400 hover:text-apogeeRed transition p-1">
                             <i class="fa-solid fa-trash"></i>
                         </button>
@@ -1141,6 +1145,7 @@
                                         <th class="p-3 text-center text-emerald-600 font-bold w-28">Time Taken</th>
                                         <th class="p-3 text-center font-bold w-60">Batches</th>
                                         <th class="p-3 text-center font-bold w-28">Initials</th>
+                                        <th class="p-3 text-center font-bold w-14">WIP</th>
                                         <th class="p-3 text-center w-16">Action</th>
                                     </tr>
                                 </thead>
@@ -1849,7 +1854,7 @@
                 style="position:fixed;right:16px;bottom:66px;z-index:50;padding:.45rem .8rem;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#005596;font:700 .8rem Arial,sans-serif;box-shadow:0 4px 12px -4px rgba(0,30,60,.35);cursor:pointer;">
                 <i class="fa-solid fa-list-check"></i> WIP <span id="wipCount"></span></button>
             <div id="wipPanel" role="dialog" aria-label="WIP tracker" hidden
-                style="position:fixed;right:16px;bottom:110px;z-index:60;width:320px;max-width:calc(100vw - 32px);max-height:60vh;display:flex;flex-direction:column;background:#fff;color:#10243a;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 30px -10px rgba(0,30,60,.5);">
+                style="position:fixed;right:16px;bottom:110px;z-index:60;width:440px;max-width:calc(100vw - 32px);max-height:60vh;display:flex;flex-direction:column;background:#fff;color:#10243a;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 14px 30px -10px rgba(0,30,60,.5);">
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem .8rem;border-bottom:1px solid #e2e8f0;font:800 .8rem Arial,sans-serif;text-transform:uppercase;color:#005596;">
                     <span>WIP tracker</span>
                     <button onclick="toggleWipPanel()" aria-label="Close WIP tracker" style="color:#c8102e;font-weight:800;font-size:1.1rem;">&times;</button>
@@ -1863,24 +1868,26 @@
             if (!panel.hidden) renderWipPanel();
         }
         function renderWipPanel() {
-            const rows = [];
-            QUEUES.forEach(c => {
-                if (!Q[c.key]) return;
-                Q[c.key].items.forEach(it => { if (it.code) rows.push({ key: c.key, it }); });
-            });
-            const wipN = rows.filter(r => r.it.wip).length;
+            const all = [];
+            QUEUES.forEach(c => { if (Q[c.key]) Q[c.key].items.forEach(it => { if (it.code) all.push({ key: c.key, it }); }); });
+            const wip = all.filter(r => r.it.wip);
             const cnt = document.getElementById('wipCount');
-            if (cnt) cnt.textContent = wipN ? '(' + wipN + ')' : '';
+            if (cnt) cnt.textContent = wip.length ? '(' + wip.length + ')' : '';
             const box = document.getElementById('wipList');
             if (!box) return;
-            if (!rows.length) { box.innerHTML = '<div style="font-size:.85rem;color:#64748b;padding:.5rem 0;">No items entered yet.</div>'; return; }
-            box.innerHTML = rows.map(r => `
-                <label style="display:flex;align-items:flex-start;gap:.55rem;padding:.4rem .2rem;border-bottom:1px solid #f1f5f9;font-size:.82rem;cursor:pointer;">
-                    <input type="checkbox" ${r.it.wip ? 'checked' : ''} onchange="toggleWip('${r.key}','${r.it.id}',this.checked)" style="margin-top:.2rem;width:1rem;height:1rem;flex-shrink:0;" />
-                    <span style="min-width:0;"><b style="font-family:monospace;">${batchEsc(r.it.code)}</b> ${batchEsc(r.it.description || '')}
-                        <span style="display:block;font-size:.7rem;color:#64748b;text-transform:uppercase;">${batchEsc(qCfg(r.key).short)}</span></span>
-                </label>`).join('');
+            // Don't rebuild while someone is typing or using a control in the panel
+            if (box.contains(document.activeElement)) { wipPending = true; return; }
+            wipPending = false;
+            if (!wip.length) { box.innerHTML = '<div style="font-size:.85rem;color:#64748b;padding:.5rem 0;">No WIP items. Tick WIP on an item in its list to show it here.</div>'; return; }
+            box.innerHTML = wip.map(r => `
+                <div style="padding:.6rem .2rem;border-bottom:1px solid #e2e8f0;">
+                    <div style="font-size:.85rem;margin-bottom:.35rem;"><b style="font-family:monospace;">${batchEsc(r.it.code)}</b> ${batchEsc(r.it.description || '')}
+                        <span style="font-size:.7rem;color:#64748b;text-transform:uppercase;margin-left:.3rem;">${batchEsc(qCfg(r.key).short)}</span></div>
+                    <div class="batch-cell">${batchCellHtml(r.it, r.key)}</div>
+                </div>`).join('');
         }
+        let wipPending = false;
+        document.addEventListener('focusout', () => setTimeout(() => { if (wipPending) renderWipPanel(); }, 80));
         function toggleWip(key, id, val) {
             const it = Q[key].items.find(i => i.id === id);
             if (!it) return;
