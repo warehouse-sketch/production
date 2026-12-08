@@ -280,6 +280,20 @@
         .sw-time { font:600 .7rem monospace; color:#64748b; min-width:3.6rem; text-align:center; }
         .sw-time.running { color:#c8102e; font-weight:800; }
 
+        /* First-visit tour */
+        #tourSpot { position:fixed; z-index:9001; border-radius:12px; box-shadow:0 0 0 9999px rgba(10,25,45,.55); border:2px solid #f0b323; pointer-events:none; transition:all .3s ease; }
+        #tourCard { position:fixed; z-index:9002; left:50%; transform:translateX(-50%); bottom:24px; width:min(420px, calc(100vw - 32px)); background:#fff; color:#10243a; border-radius:14px; box-shadow:0 20px 40px -12px rgba(0,30,60,.5); padding:1.1rem 1.2rem 1rem; font-family:Arial,sans-serif; }
+        #tourCard .tour-count { font:700 .7rem Arial,sans-serif; text-transform:uppercase; letter-spacing:.06em; color:#64748b; }
+        #tourCard h3 { font:800 1.1rem 'Trebuchet MS',Arial,sans-serif; color:#005596; margin:.2rem 1.5rem .4rem 0; }
+        #tourCard p { font-size:.9rem; line-height:1.45; margin:0 0 .9rem; }
+        #tourCard .tour-x { position:absolute; top:.5rem; right:.6rem; font-size:.75rem; font-weight:700; color:#64748b; background:none; border:1px solid #cbd5e1; border-radius:6px; padding:.1rem .45rem; cursor:pointer; }
+        #tourCard .tour-x:hover { color:#c8102e; border-color:#c8102e; }
+        #tourCard .tour-nav { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+        #tourCard .tour-btn { font:700 .85rem Arial,sans-serif; padding:.45rem .9rem; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#005596; cursor:pointer; }
+        #tourCard .tour-btn.primary { background:#005596; color:#fff; border-color:#005596; }
+        #tourCard .tour-btn:disabled { opacity:.4; cursor:default; }
+        #tourCard .tour-skip { font:700 .8rem Arial,sans-serif; background:none; border:none; color:#64748b; text-decoration:underline; cursor:pointer; padding:.2rem; }
+
         /* Laser cards */
         .cut-card { border-top:3px solid var(--blue); border-radius:10px !important; }
         .cut-card:hover { border-color:var(--red); border-top-color:var(--red); }
@@ -317,6 +331,7 @@
                 <button role="tab" id="tabBtn-laser" class="hdr-tab" aria-selected="false" onclick="showTab('laser')">Lasercut References</button>
             </div>
             <div class="flex items-center gap-2">
+                <button type="button" onclick="startTour()" title="Replay the tour" aria-label="Replay the tour" class="hdr-tab" style="padding:.4rem .7rem;">?</button>
                 <details class="hdr-menu">
                     <summary title="Edit the shared initials dropdown"><i class="fa-solid fa-user-pen text-apogeeYellow"></i> Initials</summary>
                     <div class="hdr-pop">
@@ -1962,6 +1977,93 @@
             b.style.opacity = show ? '0.7' : '0';
             b.style.pointerEvents = show ? 'auto' : 'none';
         }, { passive: true });
+        /* ---------- First-visit tour ---------- */
+        const TOUR_KEY = 'hub_tour_seen_v1';
+        const TOUR_STEPS = [
+            { title: 'Welcome to the Production Hub', text: 'This quick tour shows you how to use the priority list. It takes about a minute. Use Next to go through it, or Skip if you already know the page.' },
+            { title: 'Check the date and the pill', text: 'The big date is the day this list is for. The pill underneath says <b>Online</b> when your work is saving. If it turns red, nothing is saving, so tell Travis.', target: '.date-hero' },
+            { title: 'Load the day\u2019s priority list', text: 'Copy the whole Priority Build Report (Company Links &gt; Priority Build Report), paste it in this box, and click <b>Parse &amp; Load Data</b>. Each section drops into its own list automatically.', target: '#pasteInputArea' },
+            { title: 'Pick a list', text: 'Each station has its own list button. Click one to open it. Items are sorted by station, so you only need to open your own.', target: '#listsOverview' },
+            { title: 'Read a row', text: 'Each row shows the code, description, what is available, and the Max and Run Qty from the report. Your numbers go in the In Box, Made and Bad boxes.', target: '#tab-production table' },
+            { title: 'Log your work', text: 'Enter <b>In Box</b>, <b>Made</b> and <b>Bad</b>. Use <b>Time</b> for how long it took, or start the <b>&#9201;</b> stopwatch and press <b>&rarr;</b> to drop the time in.' },
+            { title: 'Batches', text: 'If you make a batch at a time, type its quantity and time and click <b>Add batch</b>. The row counts your batches and totals them. Use <b>+</b> and <b>&minus;</b> to add or remove one.' },
+            { title: 'Pick your initials', text: 'Choose your name in the <b>Initials</b> dropdown on the row. Not on the list? Click <b>Initials</b> at the top of the page and add it.', target: '.hdr-menu' },
+            { title: 'Finish the item', text: 'Tick the box on the far left when an item is done. <b>Only ticked items copy to the spreadsheet</b>, so don\u2019t skip this step.' },
+            { title: 'Adjustments', text: 'Use the <b>Adjustments</b> list for +1 or -1 changes. It only needs the number in <b>Adjust +/-</b> and your initials.', target: '#listsOverview' },
+            { title: 'Track work in progress', text: 'Tick <b>WIP</b> on a row to show it here. The <b>WIP</b> button at the bottom right opens a panel with just those items, so you can update their batches without scrolling.', target: '#wipBtn' },
+            { title: 'To-Do List', text: 'Anything else the team needs to remember goes in the <b>To-Do List</b> under the date. Everyone sees it live.' },
+            { title: 'Company Links', text: 'The <b>Company Links</b> menu at the top opens the Build sheet, Apogee Rockets, the Priority Build Report, the Procedures Table of Contents and the Lasercut Files list.', target: '.hdr-menu:nth-of-type(2)' },
+            { title: 'Lasercut References', text: 'The <b>Lasercut References</b> tab holds the laser cutter settings archive. Search it, or use the category buttons to filter by material. Use <b>Expand all</b> or <b>Collapse all</b> to open or close every card at once.', target: '#tabBtn-laser' },
+            { title: 'Export to CSV', text: 'The <b>CSV</b> button saves a list as a spreadsheet file, if you need a copy outside the Build sheet.' },
+            { title: 'Send it to the spreadsheet', text: 'When the day\u2019s work is done, click <b>Copy ALL Completed to Sheets</b>. Then paste into the first empty Date cell of the Build sheet. That\u2019s it. Replay this tour anytime with the <b>?</b> button at the top.' }
+        ];
+        let tourIdx = 0, tourOpen = false;
+
+        function startTour() {
+            if (tourOpen) return;
+            tourOpen = true; tourIdx = 0;
+            document.body.insertAdjacentHTML('beforeend',
+                '<div id="tourSpot" hidden></div>' +
+                '<div id="tourCard" role="dialog" aria-modal="true" aria-label="Production Hub tour">' +
+                '<button class="tour-x" onclick="endTour()" aria-label="Close tour">&times;</button>' +
+                '<div class="tour-count" id="tourCount"></div><h3 id="tourTitle"></h3><p id="tourText"></p>' +
+                '<div class="tour-nav"><button class="tour-skip" onclick="endTour()">Skip tour</button>' +
+                '<div style="display:flex;gap:.4rem;"><button class="tour-btn" id="tourBack" onclick="tourStep(-1)">Back</button>' +
+                '<button class="tour-btn primary" id="tourNext" onclick="tourStep(1)">Next</button></div></div></div>');
+            document.addEventListener('keydown', tourKeys);
+            showTourStep();
+        }
+        function tourKeys(e) {
+            if (!tourOpen) return;
+            if (e.key === 'Escape') endTour();
+            if (e.key === 'ArrowRight') tourStep(1);
+            if (e.key === 'ArrowLeft') tourStep(-1);
+        }
+        function tourStep(d) {
+            const next = tourIdx + d;
+            if (next < 0) return;
+            if (next >= TOUR_STEPS.length) { endTour(); return; }
+            tourIdx = next; showTourStep();
+        }
+        function showTourStep() {
+            const st = TOUR_STEPS[tourIdx];
+            document.getElementById('tourCount').textContent = 'Step ' + (tourIdx + 1) + ' of ' + TOUR_STEPS.length;
+            document.getElementById('tourTitle').textContent = st.title;
+            document.getElementById('tourText').innerHTML = st.text;
+            document.getElementById('tourBack').disabled = tourIdx === 0;
+            document.getElementById('tourNext').textContent = tourIdx === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+            const spot = document.getElementById('tourSpot');
+            const card = document.getElementById('tourCard');
+            let el = null;
+            if (st.target) { try { el = document.querySelector(st.target); } catch (e) { el = null; } }
+            if (el && el.getBoundingClientRect().width > 0) {
+                el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                setTimeout(() => {
+                    const r = el.getBoundingClientRect();
+                    spot.hidden = false;
+                    Object.assign(spot.style, { left: (r.left - 6) + 'px', top: (r.top - 6) + 'px', width: (r.width + 12) + 'px', height: (r.height + 12) + 'px' });
+                    // move the card away from the highlighted area
+                    const low = r.bottom > window.innerHeight * 0.55;
+                    card.style.top = low ? '16px' : 'auto';
+                    card.style.bottom = low ? 'auto' : '24px';
+                }, 350);
+            } else {
+                spot.hidden = true;
+                card.style.top = 'auto'; card.style.bottom = '24px';
+            }
+        }
+        function endTour() {
+            tourOpen = false;
+            document.removeEventListener('keydown', tourKeys);
+            ['tourSpot', 'tourCard'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
+            try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+        }
+        function maybeAutoTour() {
+            let seen = false;
+            try { seen = !!localStorage.getItem(TOUR_KEY); } catch (e) {}
+            if (!seen) setTimeout(startTour, 900);
+        }
+
         // Header tabs
         function showTab(name) {
             ['production', 'laser'].forEach(t => {
@@ -1994,6 +2096,7 @@
             showTab(location.hash === '#laser' ? 'laser' : 'production');
             toggleAdjustForm();
             setInterval(renderDateBanner, 60000);
+            maybeAutoTour();
             startCloud();
         });
     </script>
