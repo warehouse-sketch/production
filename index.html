@@ -271,6 +271,15 @@
         tr.adj-only td:nth-child(7), tr.adj-only td:nth-child(9), tr.adj-only td:nth-child(10),
         tr.adj-only td:nth-child(11) { display:none; }
 
+        /* Condensed production tables */
+        #tab-production td, #tab-production th { padding:.3rem .4rem !important; font-size:.8rem; }
+        #tab-production input[type=text], #tab-production select { padding-top:.2rem !important; padding-bottom:.2rem !important; }
+        .sw-row { display:flex; align-items:center; justify-content:center; gap:.25rem; margin-top:.2rem; }
+        .sw-btn { font-size:.7rem; line-height:1; padding:.15rem .35rem; border:1px solid #cbd5e1; border-radius:4px; background:#fff; color:#005596; cursor:pointer; }
+        .sw-btn:hover { background:#eaf3fb; }
+        .sw-time { font:600 .7rem monospace; color:#64748b; min-width:3.6rem; text-align:center; }
+        .sw-time.running { color:#c8102e; font-weight:800; }
+
         /* Laser cards */
         .cut-card { border-top:3px solid var(--blue); border-radius:10px !important; }
         .cut-card:hover { border-color:var(--red); border-top-color:var(--red); }
@@ -1569,8 +1578,45 @@
                     <button type="button" id="timeMode_${q}_${item.id}" class="made-mode ${auto ? 'on' : ''}"
                         onclick="toggleTimeAuto('${q}','${item.id}')"
                         title="Click to switch between auto-total from batches and a manually typed time">${auto ? '&Sigma; AUTO' : 'MANUAL'}</button>
+                </div>
+                <div class="sw-row">
+                    <button type="button" onclick="swToggle('${q}','${item.id}')" title="Start / stop stopwatch" class="sw-btn">&#9201;</button>
+                    <span id="sw_${q}_${item.id}" class="sw-time">0:00:00</span>
+                    <button type="button" onclick="swInject('${q}','${item.id}')" title="Put this time in the Time box" class="sw-btn">&rarr;</button>
                 </div>`;
         }
+
+        /* ---------- Stopwatch per item (runs on this screen; sends its time to the Time box with the arrow) ---------- */
+        const SW = {};
+        function swKey(q, id) { return q + '|' + id; }
+        function swElapsed(s) { return s.elapsed + (s.start ? (Date.now() - s.start) / 1000 : 0); }
+        function swToggle(q, id) {
+            const k = swKey(q, id);
+            const s = SW[k] || (SW[k] = { q, id, elapsed: 0, start: 0 });
+            if (s.start) { s.elapsed += (Date.now() - s.start) / 1000; s.start = 0; }
+            else { s.start = Date.now(); }
+            swPaint(k);
+        }
+        function swInject(q, id) {
+            const k = swKey(q, id);
+            const s = SW[k];
+            if (!s) { showToast('Start the stopwatch first.'); return; }
+            const txt = fmtTime(Math.round(swElapsed(s)));
+            timeTyped(q, id, txt);
+            const inp = document.getElementById('time_' + q + '_' + id);
+            if (inp) inp.value = txt;
+            s.elapsed = 0; s.start = 0;   // reset for the next run
+            swPaint(k);
+        }
+        function swPaint(k) {
+            const s = SW[k]; if (!s) return;
+            const el = document.getElementById('sw_' + s.q + '_' + s.id);
+            if (!el) return;
+            el.textContent = fmtTime(Math.floor(swElapsed(s)));
+            el.classList.toggle('running', !!s.start);
+        }
+        function swPaintAll() { Object.keys(SW).forEach(swPaint); }
+        setInterval(() => { Object.keys(SW).forEach(k => { if (SW[k].start) swPaint(k); }); }, 1000);
 
         function timeTyped(q, id, val) {
             const item = batchState(q).items.find(i => i.id === id);
@@ -1883,7 +1929,8 @@
             const box = document.getElementById('wipList');
             if (!box) return;
             // Don't rebuild while someone is typing or using a control in the panel
-            if (box.contains(document.activeElement)) { wipPending = true; return; }
+            const ae = document.activeElement;
+            if (box.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) { wipPending = true; return; }
             wipPending = false;
             if (!wip.length) { box.innerHTML = '<div style="font-size:.85rem;color:#64748b;padding:.5rem 0;">No WIP items. Tick WIP on an item in its list to show it here.</div>'; return; }
             box.innerHTML = wip.map(r => `
@@ -1901,6 +1948,7 @@
             it.wip = !!val;
             saveQueue(key);
             renderWipPanel();
+            swPaintAll();
         }
 
         // Floating "back to top" button (appears after scrolling down)
